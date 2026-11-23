@@ -141,7 +141,7 @@ def frame_poly(ax, ext, **kw):
 
 def main():
     S.setup()
-    WMM, HMM = S.COL2 / S.MM, 92.0
+    WMM, HMM = S.COL2 / S.MM, 89.0
     fig = plt.figure(figsize=(S.COL2, HMM * S.MM))
     fx = lambda mm: mm / WMM            # noqa: E731
     fy = lambda mm: mm / HMM            # noqa: E731
@@ -155,7 +155,7 @@ def main():
     cat = np.load(os.path.join(S.DATA, "catchments", "huai_catchments_15s.npz"))
 
     # ---------------------------------------------------------------- a: China
-    ax = fig.add_axes([fx(9.4), fy(12.0), fx(90.0), fy(74.0)], projection=LCC)
+    ax = fig.add_axes([fx(9.4), fy(12.0), fx(84.5), fy(69.4)], projection=LCC)
     ax.set_extent([72.0, 136.0, 15.5, 54.8], crs=PC)
     ax.set_anchor("NW")
     ax.apply_aspect()

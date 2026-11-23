@@ -22,7 +22,7 @@ from matplotlib.ticker import NullLocator
 import nature_style as N
 import style as S
 
-WMM, HMM = S.COL2 / S.MM, 174.0
+WMM, HMM = S.COL2 / S.MM, 165.0
 METHODS = [("pp_qm.npz", "Quantile mapping"), ("pp_bc.npz", "Bias correction"), ("none", "No forecast model"),
            ("pp_anen.npz", "Analog ensemble"), ("gonly_rb_all.npz", "Model-only MOS"), ("unet_early_all.npz", "U-Net early"),
            ("pp_late.npz", "Forecast blend"), ("gefs_mos_all.npz", "Stacked MOS"), ("unet_stack_all.npz", "U-Net stack")]
@@ -73,7 +73,7 @@ def main():
     ng = len(S.GRID_ORDER)
 
     # ------------------------------------------------------------------ row 1: every method, closest methods
-    t1, h1 = 17.0, 32.0
+    t1, h1 = 17.0, 28.0
     rel = np.zeros((ng, len(METHODS)))
     star = np.zeros_like(rel, dtype=bool)
     for i, g in enumerate(S.GRID_ORDER):
@@ -155,7 +155,7 @@ def main():
     bx.set_title("(b) Closest methods, by grid")
 
     # ------------------------------------------------------------------ row 2: skill by lead
-    t2, h2 = 67.5, 21.5
+    t2, h2 = 63.5, 19.5
     xg = np.arange(len(S.LEAD_GROUPS))
     names = ["Precip.", "Temp.", "Wind"]
     for p, metric in enumerate(["msss", "tcc"]):
@@ -193,7 +193,7 @@ def main():
                            handlelength=2.4, columnspacing=1.2, fontsize=FS, borderaxespad=0.0))
 
     # ------------------------------------------------------------------ row 3: streamflow skill
-    t3, h3 = 107.5, 20.5
+    t3, h3 = 101.5, 19.0
     xs = np.arange(len(FGROUPS))
     for j, (st, name) in enumerate(GAUGES):
         z = json.load(open(os.path.join(S.TEST4, f"FLOW_test_{st}.json")))
@@ -227,7 +227,7 @@ def main():
         ax.set_title(f"({'ijkl'[j]}) {name}, NSE")
 
     # ------------------------------------------------------------------ row 4: largest floods
-    t4, h4 = 142.0, 20.0
+    t4, h4 = 134.5, 18.5
     for j, (st, name) in enumerate(GAUGES):
         p = np.load(os.path.join(S.TEST4, f"FLOW_test_{st}_pred.npz"))
         day = p["t0"] + LEAD - 1

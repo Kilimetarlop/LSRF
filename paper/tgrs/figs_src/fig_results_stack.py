@@ -23,7 +23,7 @@ import style as S
 INTERP = os.path.join(os.path.dirname(S.HERE), "figs_data", "interp")
 FUS = os.path.join(os.path.dirname(S.HERE), "figs_data", "fusion")
 R15 = os.path.join(S.ROOT, "exp_record", "r15")
-WMM, HMM = S.COL2 / S.MM, 88.5
+WMM, HMM = S.COL2 / S.MM, 87.0
 TERMS = [("Persistence", S.C["persistence"]), ("Teleconnection", S.C["teleconnection"]),
          ("Reanalysis", S.C["reanalysis"]), ("Decoder", S.C["nwp"])]
 STRUCT = [("fusion_early.npz", "Early", "o"), ("fusion_middle.npz", "Middle", "s"), ("fusion_late.npz", "Late", "^"),
@@ -177,7 +177,7 @@ def main():
     ax.set_title("(e) Heavy-rain cases")
 
     # ------------------------------------------------------------------ row 2: fitting term by term
-    t2, h2 = 53.5, 24.0
+    t2, h2 = 53.5, 22.5
     files = {os.path.basename(p)[len("DENSE_val_"):-5]: p for p in glob.glob(os.path.join(FUS, "DENSE_val_*.json"))}
     grids = [g for g in S.GRID_ORDER if g in files]
     Z = {g: json.load(open(files[g]))["bootstrap_vs_ref"] for g in grids}

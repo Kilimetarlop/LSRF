@@ -26,7 +26,7 @@ import fig_saliency as FSAL
 import nature_style as N
 import style as S
 
-WMM, HMM = S.COL2 / S.MM, 122.0
+WMM, HMM = S.COL2 / S.MM, 114.5
 R15 = os.path.join(S.ROOT, "exp_record", "r15")
 PC = ccrs.PlateCarree()
 INK = S.C["lsrf"]
@@ -138,10 +138,10 @@ def main():
     fig = plt.figure(figsize=(S.COL2, HMM * S.MM))
 
     # ------------------------------------------------------------------ row 1: the forecast decoder
-    decoder_row(fig, 8.6, 23.0)
+    decoder_row(fig, 8.6, 20.0)
 
     # ------------------------------------------------------------------ row 2: the reanalysis term
-    t2, h2 = 51.0, 18.6
+    t2, h2 = 48.0, 17.6
     sal = {g: np.load(os.path.join(FSAL.DATA, f"S_{g}.npz")) for g in BAR_GRIDS}
     ax = axmm(fig, 10.0, t2, 54.0, h2)
     cols = N.ramp(S.C["reanalysis"], len(BAR_GRIDS))
@@ -178,7 +178,7 @@ def main():
         blat, blon = z["box_lat"], z["box_lon"]
         ext = [blon.min() - 0.75, blon.max() + 0.75, blat.min() - 0.75, blat.max() + 0.75]
         x0m = 67.5 + i * 26.0
-        mx = axmm(fig, x0m, t2, 24.5, h2, projection=PC)
+        mx = axmm(fig, x0m, t2, 23.2, h2, projection=PC)
         mx.set_extent(ext, crs=PC)
         k = names.index(f)
         im = mx.imshow(z["gxi_heavy"][0][k] / scale[g], cmap=FSAL.CMAP, norm=TwoSlopeNorm(0, -1, 1), extent=ext,
@@ -209,7 +209,7 @@ def main():
     cb.set_label("Attribution", fontsize=FS, labelpad=1)
 
     # ------------------------------------------------------------------ row 3: gains against post hoc attribution
-    t3, h3 = 86.0, 24.0
+    t3, h3 = 82.0, 20.5
     Z = {g: np.load(os.path.join(R15, f"EA3_{g}.npz")) for g in S.GRID_ORDER}
     ax = axmm(fig, 10.0, t3, 64.0, h3)                                    # (j) shares
     meth = [("seq", "seq"), ("pi", "PI"), ("shap", "SV")]
