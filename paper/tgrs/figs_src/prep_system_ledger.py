@@ -1,4 +1,4 @@
-"""Data of the step-by-step Fig. 2 of paper A (fig_system_v5.py), for the Upper Huaihe grid and the start t0 = 2 June 2000.
+"""Data of the step-by-step Fig. 2 of paper A (fig_system_v6.py), for the Upper Huaihe grid and the start t0 = 2 June 2000.
 Everything is taken from the pipeline as it was run (scripts/build_climatology.py, build_teleconnection_prior.py,
 build_era5_cnn_prior.py, build_gefs_cell_expert.py), and written to figs_data/system_ledger_huaiup_20000602.npz:
   doy_raw, doy_clim   grid-mean rain of each calendar day over the fit span, raw and with the +-15-day circular mean

@@ -22,7 +22,7 @@ from matplotlib.ticker import NullLocator
 import nature_style as N
 import style as S
 
-WMM, HMM = S.COL2 / S.MM, 180.0
+WMM, HMM = S.COL2 / S.MM, 174.0
 METHODS = [("pp_qm.npz", "Quantile mapping"), ("pp_bc.npz", "Bias correction"), ("none", "No forecast model"),
            ("pp_anen.npz", "Analog ensemble"), ("gonly_rb_all.npz", "Model-only MOS"), ("unet_early_all.npz", "U-Net early"),
            ("pp_late.npz", "Forecast blend"), ("gefs_mos_all.npz", "Stacked MOS"), ("unet_stack_all.npz", "U-Net stack")]
@@ -86,38 +86,42 @@ def main():
     star = np.c_[star, np.ones(ng, dtype=bool)]
     cols = [m[1] for m in METHODS] + ["LSRF"]
     best = rel <= rel.min(axis=1, keepdims=True) + 1e-9           # the lowest error of each grid, ties included
-    ax = axmm(fig, 17.0, t1, 72.0, h1)
+    ax = axmm(fig, 21.5, t1, 70.0, h1)
     im = ax.imshow(np.clip(rel, 0.1, 100), cmap="YlOrBr", norm=LogNorm(vmin=0.1, vmax=100), aspect="auto")
     ax.axvline(len(METHODS) - 0.5, color="white", lw=1.6)
     for i in range(ng):
         for j in range(len(cols)):
             v = rel[i, j]
-            t = "0" if j == len(METHODS) else (f"{v:.1f}" if abs(v) < 10 else f"{v:.0f}")
-            ax.text(j, i, t + ("" if star[i, j] else "°"), ha="center", va="center", fontsize=5.8,
+            t = "0" if j == len(METHODS) else (f"{v:.1f}" if abs(v) < 10 else f"{v:.0f}").replace("-", "−")
+            ax.text(j, i, t + ("" if star[i, j] else "°"), ha="center", va="center", fontsize=FS,
                     color="white" if np.clip(v, 0.1, 100) > 12 else INK, fontweight="bold" if best[i, j] else "normal")
     jl = len(METHODS)                                             # the LSRF column, framed: the eye starts here
     ax.add_patch(plt.Rectangle((jl - 0.5, -0.5), 1.0, ng, fill=False, ec=INK, lw=1.0, zorder=5, clip_on=False))
     low, sig = int((rel[:, :jl] > 0).sum()), int(star[:, :jl].sum())
-    for i, (s, w) in enumerate((("LSRF lower in", "bold"), (f"{low} of {rel[:, :jl].size} pairs,", "bold"),
-                                (f"significantly in {sig}", "normal"))):
-        fig.text(1.6 / WMM, (HMM - 6.0 - 2.4 * i) / HMM, s, fontsize=FS, fontweight=w, va="top")
+    yn = (HMM - t1 - h1 - 1.2) / HMM                              # the point of (a), one line under the heat map
+    t_ = fig.text(21.5 / WMM, yn, f"LSRF lower in {low} of {rel[:, :jl].size} pairs", fontsize=FS, fontweight="bold",
+                  va="top")
+    fig.canvas.draw()
+    fig.text(t_.get_window_extent().x1 / fig.bbox.width, yn, f", significantly in {sig}", fontsize=FS, va="top")
+    fig.text(20.0 / WMM, (HMM - t1 + 0.8) / HMM, "Method", fontsize=FS, ha="right", va="bottom")   # column header
     ax.xaxis.tick_top()
     ax.set_xticks(range(len(cols)))
     S.bold_ours(ax.set_xticklabels(cols, rotation=40, ha="left", rotation_mode="anchor"))
     ax.set_yticks(range(ng))
     ax.set_yticklabels([gname(g) for g in S.GRID_ORDER])
+    ax.set_ylabel("Grid", labelpad=1)
     ax.tick_params(length=0)
     for sp in ax.spines.values():
         sp.set_visible(False)
     ax.set_title("(a) Every method, leads 1–15")
-    cax = axmm(fig, 90.5, t1, 1.8, h1)
+    cax = axmm(fig, 93.0, t1, 1.8, h1)
     cb = fig.colorbar(im, cax=cax, ticks=[0.1, 1, 10, 100])
     cb.ax.set_yticklabels(["≤0.1", "1", "10", "100"])
     cb.ax.yaxis.set_minor_locator(NullLocator())
     cb.set_label("MSE increase over LSRF (%)", labelpad=1)
     cb.outline.set_linewidth(0.4)
     cb.ax.tick_params(labelsize=FS, length=1.5)
-    bx = axmm(fig, 104.0, t1, 76.0, h1)
+    bx = axmm(fig, 107.0, t1, 74.5, h1)
     bx.axvspan(-NOISE * 1e3, NOISE * 1e3, color="#E8E8E8", zorder=0, lw=0)
     bx.plot([0, 0], [-0.55, ng - 0.45], color=INK, lw=0.7, zorder=1)
     xmax = 34
@@ -146,12 +150,12 @@ def main():
     hs = [plt.Line2D([], [], marker=mk, ms=4.0, mfc=S.STACKED[lab], mec=S.dark(S.STACKED[lab]), mew=0.35, ls="",
                      label=lab) for _, lab, mk in CLOSE]
     hs.append(plt.Rectangle((0, 0), 1, 1, fc="#E8E8E8", ec="none", label=r"$\pm\theta$"))
-    bx.legend(handles=hs, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=5, handletextpad=0.35, borderaxespad=0.2,
+    bx.legend(handles=hs, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, handletextpad=0.35, borderaxespad=0.2,
               fontsize=FS, handlelength=1.4, columnspacing=0.8)
     bx.set_title("(b) Closest methods, by grid")
 
     # ------------------------------------------------------------------ row 2: skill by lead
-    t2, h2 = 69.0, 22.0
+    t2, h2 = 67.5, 21.5
     xg = np.arange(len(S.LEAD_GROUPS))
     names = ["Precip.", "Temp.", "Wind"]
     for p, metric in enumerate(["msss", "tcc"]):
@@ -170,7 +174,7 @@ def main():
                 ls_, no_ = val("final_all.npz"), val("none")
                 ax.text(pick, ls_ + 0.075, f"{ls_:.2f}", ha="center", va="bottom", fontsize=FS, fontweight="bold",
                         zorder=6, bbox=dict(fc="white", ec="none", pad=0.15))
-                ax.text(pick + (0.0 if pick == 0 else -0.16), no_ - 0.07, f"{no_:.2f}", ha="center" if pick == 0 else "right",
+                ax.text(pick + (0.0 if pick == 0 else -0.16), no_ - 0.06, f"{no_:.2f}", ha="center" if pick == 0 else "right",
                         va="top", fontsize=FS, zorder=6)
             ax.set_xticks(xg)
             ax.set_xticklabels(S.LEAD_LABELS)
@@ -189,7 +193,7 @@ def main():
                            handlelength=2.4, columnspacing=1.2, fontsize=FS, borderaxespad=0.0))
 
     # ------------------------------------------------------------------ row 3: streamflow skill
-    t3, h3 = 110.0, 21.0
+    t3, h3 = 107.5, 20.5
     xs = np.arange(len(FGROUPS))
     for j, (st, name) in enumerate(GAUGES):
         z = json.load(open(os.path.join(S.TEST4, f"FLOW_test_{st}.json")))
@@ -200,8 +204,8 @@ def main():
                         interpolate=True)                         # what the fused forcing adds to the flow skill
         gi = FGROUPS.index("d4-7")
         sig4 = b["d4-7"]["p_not_better"] < 0.05
-        takeaway(ax, 0.98, 0.66, [("days 4–7", False), (f"{yg[gi] - yn[gi]:+.2f}" + ("" if sig4 else ", n.s."), sig4)],
-                 ha="right", dy=0.115)
+        takeaway(ax, 0.98, 0.70, [("days 4–7", False), (f"{yg[gi] - yn[gi]:+.2f}" + ("" if sig4 else ", n.s."), sig4)],
+                 ha="right", dy=0.16)
         for k, lab, col, ls, mk in SRC:
             y = [r[k][g]["nse"] for g in FGROUPS]
             ax.plot(xs, y, color=col, ls=ls, lw=1.2 if k == "gefs" else 0.9, label=lab, zorder=3 if k == "gefs" else 2)
@@ -223,7 +227,7 @@ def main():
         ax.set_title(f"({'ijkl'[j]}) {name}, NSE")
 
     # ------------------------------------------------------------------ row 4: largest floods
-    t4, h4 = 149.0, 17.0
+    t4, h4 = 142.0, 20.0
     for j, (st, name) in enumerate(GAUGES):
         p = np.load(os.path.join(S.TEST4, f"FLOW_test_{st}_pred.npz"))
         day = p["t0"] + LEAD - 1
@@ -231,31 +235,29 @@ def main():
         i_max = int(np.argmax(q_obs))
         win = (day >= day[i_max] - 40) & (day <= day[i_max] + 40)
         dates = [D0 + dt.timedelta(days=int(d)) for d in day[win]]
-        ax = axmm(fig, 11.0 + j * 43.0, t4, 37.0, h4)
+        ax = axmm(fig, 9.6 + j * 45.3, t4, 35.8, h4)
         ax.fill_between(dates, 0, q_obs[win] / 1e3, color="#E3E3E3", lw=0, zorder=0)
         ax.plot(dates, q_obs[win] / 1e3, color="#5A5A5A", lw=0.8, label="Observed flow", zorder=2)
         ax.plot(dates, q_no[win] / 1e3, color=S.C["obs_only"], lw=0.9, ls=(0, (1, 1.2)), zorder=3)
         ax.plot(dates, q_ls[win] / 1e3, color=INK, lw=1.1, zorder=4)
         po = q_obs[win].max()                                     # forecast peaks as a share of the observed peak,
-        top = 1.08 * max(po, q_ls[win].max(), q_no[win].max())    # in the upper corner that the hydrographs leave free
+        top = 1.55 * max(po, q_ls[win].max(), q_no[win].max())    # in a key above the hydrographs
         ax.set_ylim(0, top / 1e3)
-        fx = np.linspace(0, 1, win.sum())
-        hi = np.max([q_obs[win], q_ls[win], q_no[win]], axis=0) / top
-        xk = min((0.04, 0.68), key=lambda a: hi[(fx >= a - 0.03) & (fx <= a + 0.33)].max())
-        for i, s in enumerate(("peak, %", "of observed")):
-            ax.text(xk, 0.95 - 0.13 * i, s, transform=ax.transAxes, ha="left", va="center", fontsize=FS, zorder=7)
-        for i, (q, col, ls, w) in enumerate(((q_ls, INK, "-", "bold"), (q_no, S.C["obs_only"], (0, (1, 1.2)), "normal"))):
-            yk = 0.95 - 0.13 * (i + 2)
-            ax.plot([xk, xk + 0.09], [yk, yk], color=col, ls=ls, lw=1.1 if i == 0 else 0.9, transform=ax.transAxes,
-                    zorder=7)
-            ax.text(xk + 0.12, yk, f"{100 * q[win].max() / po:.0f}%", transform=ax.transAxes, ha="left", va="center",
-                    fontsize=FS, fontweight=w, zorder=7)
+        ax.text(0.03, 0.92, "Peak, % of observed", transform=ax.transAxes, ha="left", va="center", fontsize=FS,
+                zorder=7)
+        xk = 0.03
+        for q, col, ls, w, lw in ((q_ls, INK, "-", "bold", 1.1), (q_no, S.C["obs_only"], (0, (1, 1.2)), "normal", 0.9)):
+            ax.plot([xk, xk + 0.09], [0.76, 0.76], color=col, ls=ls, lw=lw, transform=ax.transAxes, zorder=7)
+            ax.text(xk + 0.12, 0.76, f"{100 * q[win].max() / po:.0f}%", transform=ax.transAxes, ha="left",
+                    va="center", fontsize=FS, fontweight=w, zorder=7)
+            xk += 0.36
         ax.xaxis.set_major_locator(mdates.MonthLocator())
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%b"))
+        ax.set_xlabel(f"Date ({dates[len(dates) // 2].year})", labelpad=1)
+        ax.set_ylabel(r"Flow ($10^3$ m$^3$ s$^{-1}$)", labelpad=1)
         if j == 0:
-            ax.set_ylabel(r"Flow ($10^3$ m$^3$ s$^{-1}$)", labelpad=1)
             hf = ax.get_legend_handles_labels()
-        ax.set_title(f"({'mnop'[j]}) {name}, {dates[len(dates) // 2].year} flood")
+        ax.set_title(f"({'mnop'[j]}) {name} flood")
     S.bold_ours(fig.legend(h_[::-1] + hf[0], l_[::-1] + hf[1], loc="lower center", ncol=5,
                            bbox_to_anchor=(0.5, (HMM - t3 + 1.0) / HMM), handlelength=2.4, columnspacing=1.2,
                            fontsize=FS, borderaxespad=0.0))

@@ -158,17 +158,17 @@ def main():
     rlat, rlon = sm["rea_lat"], sm["rea_lon"]
     coast_in_rect(ax, (rlon.min() - 0.75, rlon.max() + 0.75, rlat.min() - 0.75, rlat.max() + 0.75), (sx, sy, sw, sh))
     txt(ax, sx + 7.9, sy - 2.2, r"$\mathbf{r}$, day $t_0{-}1$", N.SMALL)
-    txt(ax, sx + 7.9, sy - 4.7, "7 × 21 × 33", LAB, color=N.INK)
+    txt(ax, sx + 7.9, sy - 4.9, "7×21×33", LAB, color=N.INK)
     m = sm["mask"].astype(bool)
     gl = [np.where(m, sm["gauge_last"][i], np.nan) for i in range(3)]
     gl = [np.where(np.isfinite(f), f, np.nanmin(f)) for f in gl]
     N.stack(ax, 3.2, yl - 3.1, 10.4, 6.2, gl, [N.sequential(BLUE)] * 3, step=(0.72, 0.72), lw=0.35)
     txt(ax, 9.4, yl - 5.4, r"$\mathbf{x}$, day $t_0{-}1$", N.SMALL)
-    txt(ax, 9.4, yl - 7.9, "3 × 12 × 24", LAB, color=N.INK)
+    txt(ax, 9.4, yl - 8.1, "3×12×24", LAB, color=N.INK)
     # convolutional solids: (x, rows height, thickness, column depth, operation, tensor size)
-    main_b = [(22.5, 11.0, 2.6, 6.0, "Conv 3×3", "64 × 21 × 33"), (36.0, 5.8, 2.6, 3.2, "Conv 3×3, /2", "64 × 11 × 17"),
-              (48.5, 3.1, 3.3, 1.8, "Conv 3×3, /2", "128 × 6 × 9")]
-    loc_b = [(22.5, 6.3, 1.9, 4.4, "Conv 3×3", "32 × 12 × 24"), (36.0, 3.2, 1.9, 2.2, "Conv 3×3, /2", "32 × 6 × 12")]
+    main_b = [(21.5, 11.0, 2.6, 6.0, "Conv 3×3", "64×21×33"), (36.0, 5.8, 2.6, 3.2, "Conv, /2", "64×11×17"),
+              (49.5, 3.1, 3.3, 1.8, "Conv, /2", "128×6×9")]
+    loc_b = [(21.5, 6.3, 1.9, 4.4, "Conv 3×3", "32×12×24"), (36.0, 3.2, 1.9, 2.2, "Conv, /2", "32×6×12")]
     for branch, yy, fc, ec, x_in in ((main_b, ym, GREEN_L, GREEN_E, 19.0), (loc_b, yl, BLUE_L, BLUE_E, 14.6)):
         prev = (x_in, yy)
         h0 = branch[0][1]
@@ -196,24 +196,24 @@ def main():
     N.elbow(ax, [(59.3, ym), (61.8, ym), (61.8, c1 - 6.4), (cx - 0.1, c1 - 6.4)], lw=0.5, head=3.0)
     N.elbow(ax, [(59.3, yl), (61.8, yl), (61.8, c1 - 15.9), (cx - 0.1, c1 - 15.9)], lw=0.5, head=3.0)
     N.elbow(ax, [(59.3, 47.8), (62.9, 47.8), (62.9, c0 + 0.7), (cx - 0.1, c0 + 0.7)], lw=0.5, head=3.0)
-    txt(ax, cx + 0.8, c1 + 1.4, "9218", LAB, color=N.INK)
+    txt(ax, cx - 0.5, c0 - 1.7, "9218", LAB, ha="left", color=N.INK)
     yc = 67.0
-    h1x, h1y = column(ax, 71.2, yc, 7, 2.35, 0.85, GREEN_E)
-    h2x, h2y = column(ax, 78.2, yc, 7, 2.35, 0.85, GREEN_E, fc=GREEN_L)
+    h1x, h1y = column(ax, 72.0, yc, 7, 2.35, 0.85, GREEN_E)
+    h2x, h2y = column(ax, 81.0, yc, 7, 2.35, 0.85, GREEN_E, fc=GREEN_L)
     fan(ax, [cx + 1.6] * 5, np.linspace(c0 + 1, c1 - 1, 5), h1x, h1y)
     fan(ax, h1x, h1y, h2x, h2y)
-    txt(ax, 71.2, yc - 10.7, "Dense\n256", LAB, color=N.INK, linespacing=1.0)
-    txt(ax, 78.2, yc - 10.7, "Dense\n" + r"$7{\cdot}3{\cdot}|\mathcal{N}|$", LAB, color=N.INK, linespacing=1.0)
+    txt(ax, 72.0, yc + 11.8, "Dense\n256", LAB, color=N.INK, linespacing=1.15)
+    txt(ax, 81.0, yc + 11.6, "Dense\n" + r"$7{\cdot}3{\cdot}|\mathcal{N}|$", LAB, color=N.INK, linespacing=1.4)
     for k in range(7):
-        x0, y0 = 84.0 + (6 - k) * 0.72, yc - 3.2 + (6 - k) * 0.72
+        x0, y0 = 86.6 + (6 - k) * 0.72, yc - 3.2 + (6 - k) * 0.72
         ax.add_patch(Rectangle((x0, y0), 9.4, 5.6, facecolor=GREEN_L, edgecolor=GREEN_E, linewidth=0.4, zorder=4 + k * 0.1))
     for i in range(1, 24, 2):
-        ax.plot([84.0 + i * 9.4 / 24] * 2, [yc - 3.2, yc + 2.4], color="white", lw=0.25, zorder=5)
+        ax.plot([86.6 + i * 9.4 / 24] * 2, [yc - 3.2, yc + 2.4], color="white", lw=0.25, zorder=5)
     for i in range(1, 12, 2):
-        ax.plot([84.0, 93.4], [yc - 3.2 + i * 5.6 / 12] * 2, color="white", lw=0.25, zorder=5)
-    N.arrow(ax, (79.5, yc), (83.7, yc), lw=0.6, head=3.4)
-    txt(ax, 91.0, yc - 6.2, r"$f_{\mathrm{rea}}$", N.TEXT)
-    txt(ax, 91.0, yc - 8.8, "leads 1–7, P, T, W", LAB, color=N.INK)
+        ax.plot([86.6, 96.0], [yc - 3.2 + i * 5.6 / 12] * 2, color="white", lw=0.25, zorder=5)
+    N.arrow(ax, (82.3, yc), (86.3, yc), lw=0.6, head=3.4)
+    txt(ax, 94.0, yc - 6.0, r"$f_{\mathrm{rea}}$", N.TEXT)
+    txt(ax, 94.0, yc - 8.8, "leads 1–7, P, T, W", LAB, color=N.INK)
 
     # ------------------------------------------------------------------------------------------------ b
     S.subcap_text(ax, 141.0, 45.4, "b", "Cell-shared forecast decoder")
@@ -234,7 +234,7 @@ def main():
         ax.plot([bx - 1.2, bx - 0.1], [yt, y - hh / 2], color=N.INK3, lw=0.35, zorder=3)
         y -= hh
     txt(ax, bx + 1.1, btop + 1.8, r"$\mathbf{u}$", N.TEXT)
-    a1x, a1y = column(ax, 147.5, 67.0, 9, 2.6, 0.95, ORANGE_E)
+    a1x, a1y = column(ax, 145.5, 67.0, 9, 2.6, 0.95, ORANGE_E)
     a2x, a2y = column(ax, 159.0, 67.0, 9, 2.6, 0.95, ORANGE_E)
     ox_, oy_ = column(ax, 170.0, 67.0, 3, 3.4, 0.95, ORANGE_E, fc=ORANGE_L)
     fan(ax, [bx + 2.2] * len(seg_mid), seg_mid, a1x, a1y)
@@ -244,20 +244,20 @@ def main():
         txt(ax, xx + 2.0, yy, s, N.SMALL, ha="left")
     txt(ax, 170.0, 75.0, "Dense 3", LAB, color=N.INK)
     txt(ax, 171.0, 58.4, r"$f_{\mathrm{nwp}}$", N.TEXT)
-    txt(ax, 147.5, 52.4, "Dense 192", LAB, color=N.INK)
+    txt(ax, 145.5, 52.4, "Dense 192", LAB, color=N.INK)
     txt(ax, 159.0, 52.4, "Dense 192", LAB, color=N.INK)
-    txt(ax, 153.3, 48.3, "One set of weights for every cell $n$ and lead $k$", N.SMALL, color=N.INK)
+    txt(ax, 153.3, 48.0, "One set of weights for every cell $n$ and lead $k$", N.SMALL, color=N.INK)
 
     # ------------------------------------------------------------------------------------------------ c
     S.subcap_text(ax, W / 2, 6.9, "c", "Streamflow network")
     hist, yobs, yfc, p_hist, p_fut = flow_data()
     cy, cw = 21.8, 8.4
-    enc = [25.0, 37.0, 57.0, 69.0]
-    dec = [99.0, 111.0, 131.0, 143.0]
+    enc = [20.5, 31.5, 49.5, 60.5]
+    dec = [87.5, 98.5, 116.5, 127.5]
     chain(ax, enc, cy)
     chain(ax, dec, cy)
-    txt(ax, 23.4, cy + 3.3, "Encoder\nLSTM, 128", N.SMALL, ha="right", linespacing=1.05)
-    txt(ax, 153.2, cy + 3.3, "Decoder\nLSTM, 128", N.SMALL, ha="left", linespacing=1.05)
+    txt(ax, enc[0] - 1.6, cy + 3.3, "Encoder\nLSTM, 128", N.SMALL, ha="right", linespacing=1.05)
+    txt(ax, dec[-1] + cw + 1.7, cy + 3.3, "Decoder\nLSTM, 128", N.SMALL, ha="left", linespacing=1.05)
     N.arrow(ax, (enc[-1] + cw + 0.2, cy + 3.3), (dec[0] - 0.2, cy + 3.3), lw=0.7, head=3.4)
     txt(ax, (enc[-1] + cw + dec[0]) / 2, cy + 5.1, r"state $(h, c)$", N.SMALL)
     # encoder inputs: past-year log flow and basin precipitation
@@ -287,11 +287,11 @@ def main():
     for x in dec:
         N.arrow(ax, (x + cw / 2, cy + 6.8), (x + cw / 2, hy0 - 0.4), lw=0.45, head=2.8, color=N.INK3)
     lx = fx0 + fw + 1.6
-    ax.plot([lx, lx + 2.4], [hy0 + hh - 1.2] * 2, color=N.INK, lw=0.9)
-    txt(ax, lx + 3.2, hy0 + hh - 1.2, r"forecast $\log\hat{q}$, LSRF forcing", N.SMALL, ha="left")
-    ax.add_patch(Rectangle((lx, hy0 + 2.4), 2.4, 1.4, facecolor="#E6E6E6", edgecolor="#8C8C8C", linewidth=0.4))
-    txt(ax, lx + 3.2, hy0 + 3.1, r"observed $\log q$", N.SMALL, ha="left")
-    txt(ax, lx, hy0 + 0.2, r"Dense 1, plus the last $\log q$", LAB, ha="left", color=N.INK)
+    ax.plot([lx, lx + 2.4], [hy0 + hh - 0.1] * 2, color=N.INK, lw=0.9)
+    txt(ax, lx + 3.2, hy0 + hh - 0.1, r"forecast $\log\hat{q}$, LSRF forcing", N.SMALL, ha="left")
+    ax.add_patch(Rectangle((lx, hy0 + 2.9), 2.4, 1.4, facecolor="#E6E6E6", edgecolor="#8C8C8C", linewidth=0.4))
+    txt(ax, lx + 3.2, hy0 + 3.6, r"observed $\log q$", N.SMALL, ha="left")
+    txt(ax, lx, hy0 + 0.1, r"Dense 1, plus the last $\log q$", LAB, ha="left", color=N.INK)
     txt(ax, lx, 14.2, "Trained with observed forcing,\nrun with forecast forcing", LAB, ha="left", color=N.INK,
         linespacing=1.1)
     S.save(fig, "fig_networks_v2")

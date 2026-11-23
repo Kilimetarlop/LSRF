@@ -155,7 +155,7 @@ def main():
     cat = np.load(os.path.join(S.DATA, "catchments", "huai_catchments_15s.npz"))
 
     # ---------------------------------------------------------------- a: China
-    ax = fig.add_axes([fx(1.0), fy(12.0), fx(96.0), fy(74.0)], projection=LCC)
+    ax = fig.add_axes([fx(9.4), fy(12.0), fx(90.0), fy(74.0)], projection=LCC)
     ax.set_extent([72.0, 136.0, 15.5, 54.8], crs=PC)
     ax.set_anchor("NW")
     ax.apply_aspect()
@@ -196,9 +196,9 @@ def main():
     for la_, lo_ in GAUGES.values():
         ax.plot(lo_, la_, marker="^", ms=3.3, mfc=S.C["gauge"], mec="white", mew=0.45, transform=PC, zorder=10)
     frame_poly(ax, ZOOM, color=N.INK2, lw=0.5, zorder=8)
-    ax.text(ZOOM[0] + 0.3, ZOOM[3] + 0.4, "b", transform=PC, fontsize=N.SMALL, fontweight="bold", zorder=9,
+    ax.text(ZOOM[1] - 1.6, ZOOM[3] + 0.5, "b", transform=PC, fontsize=N.SMALL, fontweight="bold", zorder=9,
             path_effects=N.halo(1.4))
-    N.scale_bar(ax, 1000, 0.04, 0.045, segments=2)
+    N.scale_bar(ax, 1000, 0.04, 0.045, segments=1)
     ax.spines["geo"].set_linewidth(0.6)
     # South China Sea islands inset (lower right, over the sea)
     iw, ih = 15.0, 20.5
@@ -209,12 +209,12 @@ def main():
     ins.add_geometries(dashes, PC, facecolor="none", edgecolor="#3A3A3A", linewidth=0.8, zorder=3)
     ins.set_facecolor(N.SEA)
     ins.spines["geo"].set_linewidth(0.6)
-    ins.text(0.5, 0.03, "South China Sea", transform=ins.transAxes, ha="center", va="bottom", fontsize=N.SMALL - 0.6,
-             path_effects=N.halo(1.2), zorder=5)
+    ins.text(0.5, 0.03, "South\nChina Sea", transform=ins.transAxes, ha="center", va="bottom", fontsize=N.SMALL,
+             path_effects=N.halo(1.2), zorder=5, linespacing=0.95)
 
     # ---------------------------------------------------------------- b: basins
-    bx0 = bb.x1 + fx(6.5)
-    bw = 1.0 - fx(1.0) - bx0
+    bx0 = bb.x1 + fx(9.6)
+    bw = 1.0 - fx(0.4) - bx0
     asp = (ZOOM[1] - ZOOM[0]) * np.cos(np.radians(33.5)) / (ZOOM[3] - ZOOM[2])
     bh = bw * (WMM / HMM) / asp
     axb = fig.add_axes([bx0, bb.y1 - bh, bw, bh], projection=PC)
@@ -244,9 +244,7 @@ def main():
         xs, ys = rect_xy(*REGIONS[k])
         axb.plot(xs, ys, color=N.INK, lw=0.5, transform=PC, zorder=7, ls="-" if k != "huaiup" else (0, (2.4, 1.2)))
     axb.plot(111.51, 32.55, marker="s", ms=3.0, mfc="white", mec=N.INK, mew=0.6, transform=PC, zorder=9)
-    axb.text(111.2, 31.95, "Danjiangkou\ndam", transform=PC, fontsize=N.SMALL - 0.4, ha="right", va="top",
-             path_effects=N.halo(1.4), zorder=10, linespacing=1.0)
-    lead = {"Baihe": (109.0, 31.25), "Bantai": (113.9, 35.4), "Wangjiaba": (113.55, 31.55), "Lutaizi": (117.6, 35.4)}
+    lead = {"Baihe": (109.3, 31.3), "Bantai": (113.9, 35.4), "Wangjiaba": (113.55, 31.55), "Lutaizi": (117.6, 35.4)}
     for nm, (la_, lo_) in GAUGES.items():
         axb.plot(lo_, la_, marker="^", ms=3.8, mfc=S.C["gauge"], mec="white", mew=0.5, transform=PC, zorder=10)
         tx, ty = lead[nm]
@@ -255,28 +253,29 @@ def main():
                  zorder=10)
     axb.text(108.0, 34.0, "Danjiangkou\nbasin", transform=PC, ha="center", va="center", fontsize=N.TEXT, color=DJK,
              fontweight="bold", path_effects=N.halo(1.6), zorder=10, linespacing=1.0)
-    axb.text(119.4, 34.95, "Huai River\nbasin", transform=PC, ha="center", va="center", fontsize=N.TEXT, color=HUAI,
+    axb.text(119.3, 33.35, "Huai River\nbasin", transform=PC, ha="center", va="center", fontsize=N.TEXT, color=HUAI,
              fontweight="bold", path_effects=N.halo(1.6), zorder=10, linespacing=1.0)
     for txt, lo_, la_ in (("Han", 110.6, 32.95), ("Huai", 116.0, 32.15), ("Yangtze", 114.3, 30.45)):
         axb.text(lo_, la_, txt, transform=PC, fontsize=N.SMALL - 0.4, style="italic", color="#1F5F96",
                  path_effects=N.halo(1.4), zorder=10)
     glb = axb.gridlines(crs=PC, draw_labels=True, linewidth=0, xlocs=[106, 110, 114, 118], ylocs=[31, 33, 35],
                         x_inline=False, y_inline=False)
-    glb.top_labels = glb.left_labels = False
+    glb.top_labels = glb.right_labels = False
     glb.xlabel_style = glb.ylabel_style = {"size": N.SMALL, "color": N.INK}
     axb.spines["geo"].set_linewidth(0.6)
 
     # key under panel b
-    hs = [mpatches.Patch(fc="none", ec=N.INK, lw=0.7, label="Grid, 12 × 24 cells of 0.25°"),
+    hs = [mpatches.Patch(fc="none", ec=N.INK, lw=0.7, label="Grid (12 × 24 cells)"),
           mpatches.Patch(fc=DJK, alpha=0.35, ec=DJK, lw=0.7, label="Danjiangkou basin"),
-          mpatches.Patch(fc=HUAI, alpha=0.2, ec=HUAI, lw=0.7, label=f"Huai River basin ({huai_km2 / 1e3:.0f} × 10³ km²)"),
+          mpatches.Patch(fc=HUAI, alpha=0.2, ec=HUAI, lw=0.7, label="Huai River basin"),
           mpatches.Patch(fc="#EEF1F5", ec=HUAI, lw=0.55, label="Other river basin"),
           mpatches.Patch(fc="none", ec=HUAI, lw=0.5, ls=(0, (2.0, 1.0)), label="Gauged catchment"),
           plt.Line2D([], [], marker="^", ms=3.6, mfc=S.C["gauge"], mec="white", mew=0.5, ls="", label="Gauge"),
           plt.Line2D([], [], color=N.RIVER, lw=0.8, label="River"),
-          plt.Line2D([], [], color="#3A3A3A", lw=0.65, label="National boundary")]
-    lg = fig.legend(handles=hs, loc="upper left", bbox_to_anchor=(bx0, bb.y1 - bh - fy(3.0)), ncol=2, frameon=False,
-                    fontsize=N.SMALL, handlelength=1.4, columnspacing=1.2, labelspacing=0.45)
+          plt.Line2D([], [], color="#3A3A3A", lw=0.65, label="National boundary"),
+          plt.Line2D([], [], marker="s", ms=3.0, mfc="white", mec=N.INK, mew=0.6, ls="", label="Danjiangkou dam")]
+    lg = fig.legend(handles=hs, loc="upper left", bbox_to_anchor=(bx0 - fx(1.0), bb.y1 - bh - fy(4.2)), ncol=2, frameon=False,
+                    fontsize=N.SMALL, handlelength=1.4, columnspacing=1.2, labelspacing=0.3, borderpad=0.1)
     S.subcap_row(fig, [([ax], "a", "Grids, basins, and gauges in China"),
                        ([axb, lg], "b", "Danjiangkou and Huai River basins")])
     S.save(fig, "fig_study_area")
