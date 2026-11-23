@@ -1,0 +1,15 @@
+cartopy
+cmcrameri
+cmocean
+h5py
+matplotlib
+numcodecs
+numpy
+Pillow
+pygrib
+pyproj
+pyshp
+rasterio
+scipy
+shapely
+torch
