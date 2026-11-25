@@ -56,7 +56,7 @@ def basin_outline(ax, g):
     the Huai River basin from HydroBASINS level 5 (prep_river_basins.py), in the basin colour of Fig. 1."""
     import matplotlib.patheffects as pe
     import cartopy.io.shapereader as shpreader
-    from shapely.geometry import box
+    from shapely.geometry import box, shape
     from shapely.ops import unary_union
     halo = [pe.Stroke(linewidth=1.6, foreground="white"), pe.Normal()]
     if g == "hjbasin":
@@ -68,8 +68,11 @@ def basin_outline(ax, g):
         return
     d = os.path.join(S.DATA, "hydrobasins", "hybas_as_lev05_v1c")
     rd = shpreader.Reader(os.path.join(d, [f for f in os.listdir(d) if f.endswith(".shp")][0]))
-    keep = set(json.load(open(os.path.join(S.DATA, "catchments", "river_basins_lev05.json")))["Huai"]["units"])
+    spec = json.load(open(os.path.join(S.DATA, "catchments", "river_basins_lev05.json")))["Huai"]
+    keep = set(spec["units"])
     geom = unary_union([r.geometry for r in rd.records() if int(r.attributes["HYBAS_ID"]) in keep]).buffer(0)
+    coast = json.load(open(os.path.join(S.DATA, "catchments", spec["coast_geojson"])))["geometry"]   # Lianyungang-Rizhao
+    geom = unary_union([geom, shape(coast)]).buffer(0)
     geom = geom.difference(box(120.4, 30.0, 123.5, 32.25)).simplify(0.01)
     ax.add_geometries([geom], PC, facecolor="none", edgecolor="#1F4E79", linewidth=0.8, zorder=6, path_effects=halo)
 
