@@ -35,7 +35,7 @@ GAUGES = {"Baihe": (32.82, 110.10), "Wangjiaba": (32.433, 115.600), "Bantai": (3
 LABELS = {"songhua": (126.9, 48.55, "center", None), "loess": (104.9, 36.6, "right", None),
           "hanjiang": (100.4, 33.6, "right", (105.9, 33.1)), "minjiang": (101.7, 29.6, "right", None),
           "xijiang": (105.3, 23.9, "right", None), "huaihe": (121.3, 35.6, "left", (118.9, 34.5)),
-          "huaiup": (121.3, 32.0, "left", (117.6, 31.1))}       # above the South China Sea inset
+          "huaiup": (122.2, 32.0, "left", (117.6, 31.1))}       # above the South China Sea inset
 HUAI_EXTRA = (4050009170, 4050009280)          # Yishu-Si and Lixiahe units added to the main system
 ZOOM = (105.6, 121.4, 30.2, 36.7)
 DJK, HUAI = "#2E7DB5", "#1F4E79"               # basin outline colours (gauge blue family)
@@ -100,22 +100,23 @@ def huai_basin():
 
 def river_basins():
     """River basins from HydroBASINS level 5 (prep_river_basins.py: every unit draining to the official outlet). The
-    Huai River basin joins the Huai system, the Yishusi system, and the coastal plain that drains to the Yellow Sea,
-    clipped at the Rutai canal (32.25 N) where the plain meets the Yangtze delta; its area is geodesic."""
+    Huai River basin (Huai and Yishusi systems and the coastal plain) is fitted to the extent of the basin map
+    (prep_huai_map.py); its area is geodesic."""
     import json
     from pyproj import Geod
-    from shapely.geometry import box, shape
+    from shapely.geometry import shape
     p = os.path.join(S.DATA, "hydrobasins", "hybas_as_lev05_v1c")
     rd = shpreader.Reader(os.path.join(p, [f for f in os.listdir(p) if f.endswith(".shp")][0]))
     G = {int(r.attributes["HYBAS_ID"]): r.geometry for r in rd.records()}
     spec = json.load(open(os.path.join(S.DATA, "catchments", "river_basins_lev05.json")))
     out = {}
     for name in ("Songhua", "Yellow River", "Hanjiang", "Minjiang", "Xijiang", "Huai"):
-        g = unary_union([G[k] for k in spec[name]["units"] if k in G]).buffer(0)
-        if name == "Huai":                      # + the Lianyungang-Rizhao coastal rivers (prep_huai_coast.py)
-            coast = json.load(open(os.path.join(S.DATA, "catchments", spec[name]["coast_geojson"])))["geometry"]
-            g = unary_union([g, shape(coast)]).buffer(0).difference(box(120.4, 30.0, 123.5, 32.25))
-        out[name] = g
+        if name == "Huai":                      # fitted to the extent of the basin map (prep_huai_map.py)
+            g = shape(json.load(open(os.path.join(S.DATA, "catchments", spec[name]["outline_geojson"])))["geometry"])
+        else:
+            g = unary_union([G[k] for k in spec[name]["units"] if k in G])
+        out[name] = g.buffer(0)
+    out["Yellow River"] = out["Yellow River"].difference(out["Huai"])        # the two share the Yellow River dike
     return out, abs(Geod(ellps="WGS84").geometry_area_perimeter(out["Huai"])[0]) / 1e6
 
 
