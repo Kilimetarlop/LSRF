@@ -58,6 +58,33 @@ def main():
     os.makedirs(os.path.join(DATA, "analysis"), exist_ok=True)
     json.dump(out, open(os.path.join(DATA, "analysis", "trust_vs_skill.json"), "w"), indent=1)
     print({k: v for k, v in out.items() if k != "rows"})
+    fixed = fixed_lead(rows)
+    json.dump(fixed, open(os.path.join(DATA, "analysis", "trust_vs_skill_fixed_lead.json"), "w"), indent=1)
+    print(fixed)
+
+
+def fixed_lead(rows):
+    """Review comment 6: within one lead group, does trust follow skill across the eight grids? Spearman rho and p of
+    gamma against the TCC of model-only MOS per variable and lead group, and pooled over the lead groups after removing
+    each group's mean (32 points per variable, 96 for all variables)."""
+    out, rg_all, rx_all = {}, [], []
+    for name in VARS:
+        rg, rx = [], []
+        for gk, _, _ in GROUPS:
+            sel = [r for r in rows if r["var"] == name and r["group"] == gk]
+            g = np.array([r["gamma"] for r in sel])
+            x = np.array([r["tcc"] for r in sel])
+            rho, p = spearmanr(g, x)
+            out[f"{name}_{gk}"] = [round(float(rho), 3), round(float(p), 4), len(sel)]
+            rg += list(g - g.mean())
+            rx += list(x - x.mean())
+        rho, p = spearmanr(rg, rx)
+        out[f"{name}_within_lead"] = [round(float(rho), 3), round(float(p), 4), len(rg)]
+        rg_all += rg
+        rx_all += rx
+    rho, p = spearmanr(rg_all, rx_all)
+    out["all_within_lead"] = [round(float(rho), 3), round(float(p), 4), len(rg_all)]
+    return out
 
 
 if __name__ == "__main__":

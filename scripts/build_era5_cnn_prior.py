@@ -106,6 +106,9 @@ def main():
     ap.add_argument("--input_dyn", default="",
                     help="ablation (R15 gauge density): observation field available at forecast time (layout of X_dyn.dat) "
                          "for the prior and the recent-anomaly input; targets stay on X_dyn.dat")
+    ap.add_argument("--era5_lag", type=int, default=0,
+                    help="revision R1 (paper A review): extra days of reanalysis latency; the CNN reads the ERA5 box of days "
+                         "t0-1-lag..t0-days-lag (ERA5T is released about 5 days late), the recent gauge anomaly stays t0-1")
     ap.add_argument("--insample_from", default="",
                     help="ablation (R15 EA2): <table>.models.pt of an earlier run inside --cache_dir; nothing is trained. "
                          "Training-span origins get the IN-SAMPLE forecasts of that run's final ensemble instead of the "
@@ -191,13 +194,14 @@ def main():
     if a.nat_box:
         natb = torch.from_numpy(np.load(os.path.join(a.cache_dir, a.nat_box), mmap_mode="r")[:t_end].astype(np.float16)).to(dev)
     nat_dims = (natb.shape[1], natb.shape[2], natb.shape[3]) if natb is not None else (0, 0, 0)
+    nat_lag = a.era5_lag if (a.nat_box and "era5" in os.path.basename(a.nat_box)) else 0   # an ERA5 second branch is late too
 
     def inputs(t0):
         t0 = torch.as_tensor(t0, device=dev)
-        e = torch.stack([box[t0 - d] for d in range(1, D + 1)], dim=1).float().flatten(1, 2)
+        e = torch.stack([box[t0 - d - a.era5_lag] for d in range(1, D + 1)], dim=1).float().flatten(1, 2)
         if natb is None:
             return e, grid[t0 - 1], cal[t0]
-        return e, grid[t0 - 1], cal[t0], natb[t0 - 1].float()
+        return e, grid[t0 - 1], cal[t0], natb[t0 - 1 - nat_lag].float()
 
     def predict(model, t0s):
         model.eval()

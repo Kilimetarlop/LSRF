@@ -26,7 +26,9 @@ import time
 import numpy as np
 import torch
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
+_HERE = os.path.dirname(os.path.abspath(__file__))  # r15/ beside scripts/ (repository) or scripts/r15/ (project)
+sys.path.insert(0, next(p for p in (os.path.join(_HERE, "..", "scripts"), os.path.join(_HERE, ".."))
+                        if os.path.exists(os.path.join(p, "build_gefs_cell_expert.py"))))
 from build_gefs_cell_expert import CellNet, doy_index, harmonics, smooth3  # noqa: E402
 from probe_era5_cnn import Probe  # noqa: E402
 

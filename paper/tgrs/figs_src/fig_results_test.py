@@ -230,30 +230,38 @@ def main():
     t4, h4 = 134.5, 18.5
     for j, (st, name) in enumerate(GAUGES):
         p = np.load(os.path.join(S.TEST4, f"FLOW_test_{st}_pred.npz"))
-        day = p["t0"] + LEAD - 1
-        q_obs, q_ls, q_no = (np.exp(p[k][:, LEAD - 1]) for k in ("y_log", "log_gefs", "log_nogefs"))
-        i_max = int(np.argmax(q_obs))
-        win = (day >= day[i_max] - 40) & (day <= day[i_max] + 40)
+        t0 = p["t0"].astype(int)
+        d0 = int(t0.min())                                        # daily observed flow from the windows of all starts
+        qd = np.full(int(t0.max()) + p["y_log"].shape[1] - d0, np.nan)
+        for i, t in enumerate(t0):
+            qd[t - d0:t - d0 + p["y_log"].shape[1]] = np.exp(p["y_log"][i])
+        pk = d0 + int(np.nanargmax(qd))                           # the largest daily flood of the test span
+        day = t0 + LEAD - 1                                       # five-day forecasts of successive starts
+        q_ls, q_no = (np.exp(p[k][:, LEAD - 1]) for k in ("log_gefs", "log_nogefs"))
+        win = (day >= pk - 40) & (day <= pk + 40)
+        dd = np.arange(pk - 40, pk + 41)
+        ddates = [D0 + dt.timedelta(days=int(d)) for d in dd]
         dates = [D0 + dt.timedelta(days=int(d)) for d in day[win]]
         ax = axmm(fig, 9.6 + j * 45.3, t4, 35.8, h4)
-        ax.fill_between(dates, 0, q_obs[win] / 1e3, color="#E3E3E3", lw=0, zorder=0)
-        ax.plot(dates, q_obs[win] / 1e3, color="#5A5A5A", lw=0.8, label="Observed flow", zorder=2)
-        ax.plot(dates, q_no[win] / 1e3, color=S.C["obs_only"], lw=0.9, ls=(0, (1, 1.2)), zorder=3)
-        ax.plot(dates, q_ls[win] / 1e3, color=INK, lw=1.1, zorder=4)
-        po = q_obs[win].max()                                     # forecast peaks as a share of the observed peak,
-        top = 1.55 * max(po, q_ls[win].max(), q_no[win].max())    # in a key above the hydrographs
+        ax.fill_between(ddates, 0, qd[dd - d0] / 1e3, color="#E3E3E3", lw=0, zorder=0)
+        ax.plot(ddates, qd[dd - d0] / 1e3, color="#5A5A5A", lw=0.8, label="Observed flow", zorder=2)
+        ax.plot(dates, q_no[win] / 1e3, color=S.C["obs_only"], lw=0.9, ls=(0, (1, 1.2)), marker="o", ms=1.6, zorder=3)
+        ax.plot(dates, q_ls[win] / 1e3, color=INK, lw=1.1, marker="o", ms=1.8, zorder=4)
+        po = qd[pk - d0]                                          # forecast peaks within 5 days of the observed peak,
+        near = win & (np.abs(day - pk) <= 5)                       # as a share of the observed daily peak
+        top = 1.55 * max(po, q_ls[win].max(), q_no[win].max())
         ax.set_ylim(0, top / 1e3)
         ax.text(0.03, 0.92, "Peak, % of observed", transform=ax.transAxes, ha="left", va="center", fontsize=FS,
                 zorder=7)
         xk = 0.03
         for q, col, ls, w, lw in ((q_ls, INK, "-", "bold", 1.1), (q_no, S.C["obs_only"], (0, (1, 1.2)), "normal", 0.9)):
             ax.plot([xk, xk + 0.09], [0.76, 0.76], color=col, ls=ls, lw=lw, transform=ax.transAxes, zorder=7)
-            ax.text(xk + 0.12, 0.76, f"{100 * q[win].max() / po:.0f}%", transform=ax.transAxes, ha="left",
+            ax.text(xk + 0.12, 0.76, f"{100 * q[near].max() / po:.0f}%", transform=ax.transAxes, ha="left",
                     va="center", fontsize=FS, fontweight=w, zorder=7)
             xk += 0.36
         ax.xaxis.set_major_locator(mdates.MonthLocator())
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%b"))
-        ax.set_xlabel(f"Date ({dates[len(dates) // 2].year})", labelpad=1)
+        ax.set_xlabel(f"Date ({ddates[40].year})", labelpad=1)
         ax.set_ylabel(r"Flow ($10^3$ m$^3$ s$^{-1}$)", labelpad=1)
         if j == 0:
             hf = ax.get_legend_handles_labels()

@@ -82,6 +82,10 @@ def main():
     ap.add_argument("--hist", type=int, default=365)
     ap.add_argument("--P", type=int, default=64)
     ap.add_argument("--sources", default=",".join(SOURCES))
+    ap.add_argument("--extra_tables", default="",
+                    help="revision R4 (paper A review): name=table.npz,... more forcing sources in the GEFS-table format "
+                         "(method forecast - climatology - base terms, e.g. pp_raw.npz, pp_bc.npz, gefs_mos_full.npz), "
+                         "forced like 'gefs'; list each name in --sources too")
     ap.add_argument("--seeds", default="0,1,2")
     ap.add_argument("--epochs", type=int, default=60)
     ap.add_argument("--patience", type=int, default=8)
@@ -143,6 +147,11 @@ def main():
     e5, e5_fill = z5["table"], int(z5["filled_until"])
     zg = np.load(os.path.join(cd, a.gefs_table))
     gtab, gpos = zg["table"], {int(t): i for i, t in enumerate(zg["t0"])}
+    extra = {}
+    for item in [s for s in a.extra_tables.split(",") if s]:
+        nm, fn = item.split("=")
+        ze = np.load(os.path.join(cd, fn))
+        extra[nm] = (ze["table"], {int(t): i for i, t in enumerate(ze["t0"])})
 
     def forcing(t, src):
         """basin precip, temp for days t..t+P-1 [P, 2] from a source"""
@@ -150,12 +159,13 @@ def main():
             return obs_b[t:t + P]
         cl = clim[doy[t:t + P]]
         f = cl.copy()
-        if src in ("nogefs", "gefs"):
+        if src in ("nogefs", "gefs") or src in extra:
             Fx = np.concatenate([A[t - K0:t]] + [((csA[t] - csA[t - m]) / m)[None] for m in pm], 0)
             b = np.einsum("fcn,cpf->pcn", Fx, pw) + pb.T[:, :, None] + np.einsum("k,cpkn->pcn", tp[t], tw) + tb.transpose(1, 0, 2)
             b[:e5.shape[1]] += e5[t][:, :, mask].astype(np.float64)
-            if src == "gefs":
-                g = gtab[gpos[t]][:, :, mask].astype(np.float64)
+            if src == "gefs" or src in extra:
+                tab_, pos_ = (gtab, gpos) if src == "gefs" else extra[src]
+                g = tab_[pos_[t]][:, :, mask].astype(np.float64)
                 b[:g.shape[0]] += g
             f = f + b
         f[:, 0] = floor0 + np.logaddexp(0.0, 10.0 * (f[:, 0] - floor0)) / 10.0
@@ -171,6 +181,8 @@ def main():
         ev = g_t0[ok & (g_t0 >= t_fit) & (g_t0 + P <= min(t_b, f_end))]
     else:
         ev = g_t0[ok & (g_t0 >= t_b) & (g_t0 + P <= f_end)]
+    for nm, (_, pos_) in extra.items():                                               # starts every source can force
+        ev = ev[np.isin(ev, np.array(sorted(pos_)))]
     print(f"[flow] training starts {len(tr)} ({D0 + dt.timedelta(days=int(tr[0]))} .. {D0 + dt.timedelta(days=int(tr[-1]))}); "
           f"{a.eval_split} starts {len(ev)} ({D0 + dt.timedelta(days=int(ev[0]))} .. {D0 + dt.timedelta(days=int(ev[-1]))})", flush=True)
 
@@ -313,6 +325,23 @@ def main():
     if not np.isfinite(lo).all():
         raise ValueError("missing flow in the evaluation windows")
     np.savez_compressed(a.out.replace(".json", "_pred.npz"), t0=ev, y_log=lo, **{f"log_{k}": v for k, v in preds.items()})
+    # revision R4: basin-mean forcing of each source against the observed basin forcing (precipitation mm/d, temperature C)
+    fo = np.stack([obs_b[t:t + P] for t in ev])                                         # [N, P, 2]
+    forc = {}
+    for src in srcs:
+        if src == "obs":
+            continue
+        ff = np.stack([forcing(int(t), src) for t in ev])
+        forc[src] = {}
+        for g, (s, e) in list(GROUPS.items()) + [("all", (0, P))]:
+            d = {}
+            for v, vn in ((0, "precip"), (1, "temp")):
+                x, y = ff[:, s:e, v].ravel(), fo[:, s:e, v].ravel()
+                d[vn] = {"rmse": round(float(np.sqrt(((x - y) ** 2).mean())), 3), "bias": round(float((x - y).mean()), 3),
+                         "corr": round(float(np.corrcoef(x, y)[0, 1]), 3)}
+            forc[src][g] = d
+    np.savez_compressed(a.out.replace(".json", "_forcing.npz"), t0=ev, obs=fo,
+                        **{f"f_{s}": np.stack([forcing(int(t), s) for t in ev]) for s in srcs if s != "obs"})
     preds["persistence"] = np.repeat(LQ[ev - 1][:, None], P, axis=1)
     preds["flow climatology"] = np.stack([lq_clim[doy[t:t + P]] for t in ev])
     qo = np.exp(lo)
@@ -329,6 +358,7 @@ def main():
     idx = (rng.integers(0, N - a.block + 1, size=(2000, nb))[:, :, None] + np.arange(a.block)[None, None]).reshape(2000, -1)[:, :N]
     boot = {}
     pairs = [("gefs", "nogefs"), ("nogefs", "clim"), ("gefs", "clim"), ("gefs", "persistence"), ("obs", "gefs")]
+    pairs += [("gefs", nm) for nm in extra] + [(nm, "nogefs") for nm in extra]
     for x, y in pairs:
         if x not in preds or y not in preds:
             continue
@@ -350,8 +380,11 @@ def main():
     for k, b in boot.items():
         print(f"  {k:20s} " + " | ".join(f"{g} {b[g]['diff_mse_q']:+.0f} [{b[g]['ci95'][0]:+.0f},{b[g]['ci95'][1]:+.0f}] p={b[g]['p_not_better']:.3f}"
                                           for g in list(GROUPS) + ["all"]))
+    print("basin forcing vs observed, precipitation RMSE mm/d (corr):")
+    for src, d in forc.items():
+        print(f"  {src:18s} " + " | ".join(f"{g} {d[g]['precip']['rmse']:.2f}({d[g]['precip']['corr']:+.2f})" for g in list(GROUPS) + ["all"]))
     json.dump({"split": a.eval_split, "starts": N, "train_starts": int(len(tr)), "results": res, "bootstrap": boot,
-               "cfg": vars(a), "minutes": round((time.time() - t_start) / 60, 1)}, open(a.out, "w"), indent=1)
+               "forcing": forc, "cfg": vars(a), "minutes": round((time.time() - t_start) / 60, 1)}, open(a.out, "w"), indent=1)
     print(f"[flow] saved {a.out}")
 
 

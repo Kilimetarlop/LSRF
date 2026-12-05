@@ -30,7 +30,9 @@ import sys
 import numpy as np
 import torch
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
+_HERE = os.path.dirname(os.path.abspath(__file__))  # r15/ beside scripts/ (repository) or scripts/r15/ (project)
+sys.path.insert(0, next(p for p in (os.path.join(_HERE, "..", "scripts"), os.path.join(_HERE, ".."))
+                        if os.path.exists(os.path.join(p, "build_gefs_cell_expert.py"))))
 from build_gefs_cell_expert import CellNet, doy_index, harmonics, smooth3  # noqa: E402
 from probe_era5_cnn import Probe  # noqa: E402
 
@@ -243,6 +245,17 @@ def main():
     exact = {"obs": se(rea + dec) - m0, "re": se(lin + dec) - m0, "nwp": se(lin + rea) - m0}
     m_cl, m_l, m_lr = se(np.zeros_like(full)), se(lin), se(lin + rea)
     seq = {"obs": m_cl - m_l, "re": m_l - m_lr, "nwp": m_lr - m0}                   # gains in the stacking order
+    # revision R5: the same stacking order with the groups of the post hoc methods. The observation term is linear, so
+    # its forecast splits exactly by input block: persistence + national (gauge) PCs + intercepts stay "obs", the ERA5
+    # PC block joins the reanalysis CNN as "re". Nothing is refitted.
+    per0 = np.einsum("nfcm,cpf->npcm", Fx, pw) + pb.T[None, :, :, None]
+    tel_nat = np.einsum("nk,cpkm->npcm", PC[:, nat_cols], tw[:, :, nat_cols]) + tb.transpose(1, 0, 2)[None]
+    tel_e5 = np.einsum("nk,cpkm->npcm", PC[:, e5_cols], tw[:, :, e5_cols]) if len(e5_cols) else np.zeros_like(lin)
+    chk["split_max_abs"] = float(np.abs(per0 + tel_nat + tel_e5 - lin).max())
+    m_g = se(per0 + tel_nat)
+    seq_g = {"obs": m_cl - m_g, "re": m_g - m_lr, "nwp": m_lr - m0}
+    print(f"[ea3] obs-term split check (max abs) {chk['split_max_abs']:.2e}; ERA5-PC share of the obs-term day-1 gain "
+          f"{float((m_g - m_l)[0].mean() / max((m_cl - m_l)[0].mean(), 1e-12)):.3f}", flush=True)
     rng = np.random.default_rng(0)
     pi = {g: np.zeros((Q, C)) for g in GROUPS}
     shap = {g: np.zeros((Q, C)) for g in GROUPS}
@@ -262,12 +275,12 @@ def main():
                     w = math.factorial(r) * math.factorial(n - r - 1) / math.factorial(n)
                     Sg = tuple(x for x in GROUPS if x in Sm or x == g)
                     shap[g] += w * (cache[Sm] - cache[Sg]) / a.repeats
-    for name, d in (("seq", seq), ("exact", exact), ("pi", pi), ("shap", shap)):
+    for name, d in (("seq", seq), ("seq_g", seq_g), ("exact", exact), ("pi", pi), ("shap", shap)):
         print(f"[ea3] {name:5s} " + " | ".join(f"{g} d1 {d[g][0].mean():+.4f} d2-3 {d[g][1:3].mean():+.4f} d4-7 {d[g][3:7].mean():+.4f} "
                                               f"d8-15 {d[g][7:].mean():+.4f}" for g in GROUPS), flush=True)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     np.savez(a.out, groups=np.array(GROUPS), mse0=m0, seq=np.stack([seq[g] for g in GROUPS]),
-             exact=np.stack([exact[g] for g in GROUPS]),
+             seq_g=np.stack([seq_g[g] for g in GROUPS]), exact=np.stack([exact[g] for g in GROUPS]),
              pi=np.stack([pi[g] for g in GROUPS]), shap=np.stack([shap[g] for g in GROUPS]), starts=np.int64(Nv),
              check=np.array(__import__("json").dumps(chk)))
     print(f"[ea3] saved {a.out}", flush=True)

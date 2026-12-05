@@ -127,6 +127,8 @@ def main():
         print(f"[pp] {name}: table written; evaluated-start MSE (leads 1-15, standardised) {mse:.5f}", flush=True)
 
     methods = [m for m in a.methods.split(",") if m]
+    if "raw" in methods:                    # revision R4 (paper A review): the uncorrected GEFS ensemble mean at the cells
+        to_table(np.ascontiguousarray(gv.transpose(0, 2, 1, 3)), "raw")
     if "bc" in methods:
         fc = np.zeros_like(obs)
         for k in range(NLEAD):

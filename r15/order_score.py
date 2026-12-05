@@ -120,7 +120,12 @@ def main():
         res[nm] = {"tables": [e5n, decn], "mse": m_full,
                    "contrib_re": {g: round(m_nore[g] - m_full[g], 5) for g in GROUPS},
                    "contrib_nwp": {g: round(m_nonwp[g] - m_full[g], 5) for g in GROUPS},
-                   "mse_by_var_d1-15": [round(float(e_full[:, :, v].mean()), 5) for v in range(C)]}
+                   "mse_by_var_d1-15": [round(float(e_full[:, :, v].mean()), 5) for v in range(C)],
+                   # revision R6: daily out-of-sample errors and term gains by lead
+                   "mse_lead": [round(float(e_full[:, k].mean()), 5) for k in range(Q)],
+                   "mse_lead_var": [[round(float(e_full[:, k, v].mean()), 5) for v in range(C)] for k in range(Q)],
+                   "contrib_re_lead": [round(float((e_nore[:, k] - e_full[:, k]).mean()), 5) for k in range(Q)],
+                   "contrib_nwp_lead": [round(float((e_nonwp[:, k] - e_full[:, k]).mean()), 5) for k in range(Q)]}
         print(f"[order] {nm:8s} mse " + " ".join(f"{g} {v:.4f}" for g, v in m_full.items())
               + f" | re {res[nm]['contrib_re']['d1']:+.4f}/{res[nm]['contrib_re']['d2-3']:+.4f} (d1/d2-3)"
               + f" | nwp {res[nm]['contrib_nwp']['d1']:+.4f}/{res[nm]['contrib_nwp']['d1-15']:+.4f} (d1/d1-15)", flush=True)

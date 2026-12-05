@@ -42,6 +42,7 @@ The 167-cell Danjiangkou grid merges two reanalysis tables by lead with `scripts
 | Out-of-fold hand-off | `r15/check_tables.py` | `r15/v68b_ea2.txt` |
 | Attribution | `scripts/interp_decompose.py`, `interp_era5_saliency.py`, `r15/posthoc_vs_exact.py` | `r15/v68f_ea3.txt` |
 | Streamflow | `scripts/build_flow_stations.py`, `flow_lstm.py` | |
+| Review experiments (validation only) | `r15/make_rev1.py`, `scripts/rev1_flood_events.py`, `paper/tgrs/tables_src/make_supplement.py` | `r15/rev1_queue.txt` |
 | Figures, tables | `paper/tgrs/figs_src/`, `paper/tgrs/tables_src/` | |
 
 ## Not included
